@@ -13,58 +13,70 @@ if (!isLoggedIn()) {
 }
 
 $pageTitle = 'Messages';
+$isMessagesPage = true;
 include __DIR__ . '/includes/header.php';
 
 $autoOpenConversationId = isset($_GET['conversation_id']) ? (int)$_GET['conversation_id'] : 0;
 ?>
 
-<div class="messages-page">
-    <div class="messages-container">
-        <!-- Left Column - Conversations List -->
-        <div class="conversations-sidebar">
-            <div class="conversations-header">
-                <h2>Messages</h2>
+<div class="messages-page-modern">
+    <div class="messages-layout-modern">
+        <!-- Left Column - Conversations (30%) -->
+        <aside class="conversations-panel-modern">
+            <div class="conversations-header-modern">
+                <h2 class="conversations-title">Messages</h2>
             </div>
-            <div id="conversations-list" class="conversations-list">
-                <div class="loading-state">Loading conversations...</div>
+            <div id="conversations-list" class="conversations-list-modern">
+                <div class="messages-loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>Loading conversations...</p>
+                </div>
             </div>
-        </div>
+        </aside>
         
-        <!-- Right Column - Chat Window -->
-        <div class="chat-window">
-            <div id="chat-placeholder" class="chat-placeholder">
-                <div class="placeholder-content">
-                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    <h3>Select a conversation</h3>
-                    <p>Choose a conversation from the list to start messaging</p>
+        <!-- Right Column - Chat Area (70%) -->
+        <main class="chat-area-modern">
+            <!-- Empty State (Default) -->
+            <div id="chat-placeholder" class="chat-empty-state-modern">
+                <div class="empty-state-content">
+                    <div class="empty-state-icon">💬</div>
+                    <h3 class="empty-state-title">Select a conversation to start messaging</h3>
+                    <p class="empty-state-text">Choose a conversation from the list to view and send messages</p>
                 </div>
             </div>
             
-            <div id="chat-active" class="chat-active" style="display: none;">
-                <div class="chat-header">
-                    <div class="chat-header-info">
-                        <h3 id="chat-other-user-name">User Name</h3>
-                        <span id="chat-other-user-status" class="chat-status">Online</span>
+            <!-- Active Conversation -->
+            <div id="chat-active" class="chat-active-modern" style="display: none;">
+                <div class="chat-header-modern">
+                    <div class="chat-header-user">
+                        <div class="chat-user-avatar" id="chat-user-avatar">
+                            <span id="chat-user-initial">U</span>
+                        </div>
+                        <div class="chat-header-info">
+                            <h3 id="chat-other-user-name" class="chat-user-name">User Name</h3>
+                            <span id="chat-other-user-status" class="chat-user-status">Active</span>
+                        </div>
                     </div>
                 </div>
                 
-                <div id="messages-container" class="messages-container-inner">
-                    <div class="loading-state">Loading messages...</div>
+                <div id="messages-container" class="messages-area-modern">
+                    <div class="messages-loading-state">
+                        <div class="loading-spinner"></div>
+                        <p>Loading messages...</p>
+                    </div>
                 </div>
                 
-                <div class="message-input-container">
-                    <form id="message-form" class="message-form">
+                <div class="message-input-wrapper-modern">
+                    <form id="message-form" class="message-form-modern">
                         <input 
                             type="text" 
                             id="message-input" 
-                            class="message-input" 
+                            class="message-input-modern" 
                             placeholder="Type a message..." 
                             autocomplete="off"
                             maxlength="5000"
                         >
-                        <button type="submit" class="message-send-btn" aria-label="Send message">
+                        <button type="submit" class="message-send-btn-modern" aria-label="Send message">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <line x1="22" y1="2" x2="11" y2="13"></line>
                                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -73,7 +85,7 @@ $autoOpenConversationId = isset($_GET['conversation_id']) ? (int)$_GET['conversa
                     </form>
                 </div>
             </div>
-        </div>
+        </main>
     </div>
 </div>
 
@@ -85,16 +97,12 @@ let lastMessageId = 0;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('=== Messages Page Initialized ===');
-    console.log('Current Conversation ID:', currentConversationId);
-    
     // Load conversations first
     loadConversations();
     
     // Wait for conversations to load, then open conversation
     setTimeout(() => {
         if (currentConversationId) {
-            console.log('Auto-opening conversation:', currentConversationId);
             loadConversation(currentConversationId);
         }
     }, 300);
@@ -113,66 +121,85 @@ function loadConversations() {
             return response.json();
         })
         .then(data => {
-            console.log('Conversations data:', data); // Debug log
             if (data.success) {
                 renderConversations(data.conversations);
             } else {
-                const list = document.getElementById('conversations-list');
-                if (list) {
-                    list.innerHTML = '<div class="error-state">Failed to load conversations: ' + (data.message || 'Unknown error') + '</div>';
-                }
+                showConversationsError();
             }
         })
         .catch(error => {
             console.error('Error loading conversations:', error);
-            const list = document.getElementById('conversations-list');
-            if (list) {
-                list.innerHTML = '<div class="error-state">Error loading conversations. Check console for details.</div>';
-            }
+            showConversationsError();
         });
+}
+
+// Show user-friendly error state
+function showConversationsError() {
+    const list = document.getElementById('conversations-list');
+    if (list) {
+        list.innerHTML = `
+            <div class="messages-error-state">
+                <div class="error-icon">⚠️</div>
+                <h3>We couldn't load your messages</h3>
+                <p>Please try again in a moment</p>
+                <button type="button" class="btn-retry" onclick="loadConversations()">Try Again</button>
+            </div>
+        `;
+    }
 }
 
 // Render conversations list
 function renderConversations(conversations) {
     const container = document.getElementById('conversations-list');
     
-    if (conversations.length === 0) {
-        container.innerHTML = '<div class="empty-state">No conversations yet</div>';
+    if (!conversations || conversations.length === 0) {
+        container.innerHTML = `
+            <div class="messages-empty-state">
+                <div class="empty-icon">💬</div>
+                <h3>No conversations yet</h3>
+                <p>Start a conversation by messaging a property owner</p>
+            </div>
+        `;
         return;
     }
     
-    container.innerHTML = conversations.map(conv => `
-        <div class="conversation-item ${conv.id === currentConversationId ? 'active' : ''}" 
-             onclick="loadConversation(${conv.id})">
-            <div class="conversation-avatar">
-                ${conv.other_user_name.charAt(0).toUpperCase()}
-            </div>
-            <div class="conversation-content">
-                <div class="conversation-header-row">
-                    <span class="conversation-name">${escapeHtml(conv.other_user_name)}</span>
-                    ${conv.unread_count > 0 ? `<span class="unread-badge">${conv.unread_count}</span>` : ''}
+    container.innerHTML = conversations.map(conv => {
+        const initial = conv.other_user_name ? conv.other_user_name.charAt(0).toUpperCase() : 'U';
+        const preview = conv.last_message || 'No messages yet';
+        const isActive = conv.id === currentConversationId;
+        
+        return `
+            <div class="conversation-item-modern ${isActive ? 'active' : ''}" 
+                 onclick="loadConversation(${conv.id})">
+                <div class="conversation-avatar-modern">
+                    ${initial}
                 </div>
-                <p class="conversation-preview">${escapeHtml(conv.last_message)}</p>
-                <span class="conversation-time">${formatTime(conv.last_message_at)}</span>
+                <div class="conversation-content-modern">
+                    <div class="conversation-header-modern">
+                        <span class="conversation-name-modern">${escapeHtml(conv.other_user_name || 'Unknown User')}</span>
+                        ${conv.unread_count > 0 ? `<span class="unread-badge-modern">${conv.unread_count}</span>` : ''}
+                        <span class="conversation-time-modern">${formatTime(conv.last_message_at || new Date())}</span>
+                    </div>
+                    <p class="conversation-preview-modern">${escapeHtml(preview)}</p>
+                </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 // Load a specific conversation
 function loadConversation(conversationId) {
     if (!conversationId) {
-        console.error('No conversation ID provided');
         return;
     }
     
     currentConversationId = conversationId;
     
     // Update active state in list
-    document.querySelectorAll('.conversation-item').forEach(item => {
+    document.querySelectorAll('.conversation-item-modern').forEach(item => {
         item.classList.remove('active');
     });
-    const activeItem = document.querySelector(`.conversation-item[onclick*="${conversationId}"]`);
+    const activeItem = document.querySelector(`.conversation-item-modern[onclick*="${conversationId}"]`);
     if (activeItem) {
         activeItem.classList.add('active');
     }
@@ -186,7 +213,12 @@ function loadConversation(conversationId) {
     // Show loading state
     const messagesContainer = document.getElementById('messages-container');
     if (messagesContainer) {
-        messagesContainer.innerHTML = '<div class="loading-state">Loading messages...</div>';
+        messagesContainer.innerHTML = `
+            <div class="messages-loading-state">
+                <div class="loading-spinner"></div>
+                <p>Loading messages...</p>
+            </div>
+        `;
     }
     
     // Load messages
@@ -198,80 +230,77 @@ function loadConversation(conversationId) {
             return response.json();
         })
         .then(data => {
-            console.log('Messages data:', data); // Debug log
             if (data.success && data.messages) {
-                console.log('Rendering', data.messages.length, 'messages');
                 renderMessages(data.messages);
                 updateChatHeader(conversationId);
             } else {
-                console.error('Failed to load messages:', data);
-                if (messagesContainer) {
-                    messagesContainer.innerHTML = 
-                        '<div class="error-state">Failed to load messages: ' + (data.message || 'Unknown error') + '</div>';
-                }
+                showMessagesError();
             }
         })
         .catch(error => {
             console.error('Error loading messages:', error);
-            if (messagesContainer) {
-                messagesContainer.innerHTML = 
-                    '<div class="error-state">Error loading messages. Check console for details.</div>';
-            }
+            showMessagesError();
         });
+}
+
+// Show user-friendly error state for messages
+function showMessagesError() {
+    const messagesContainer = document.getElementById('messages-container');
+    if (messagesContainer) {
+        messagesContainer.innerHTML = `
+            <div class="messages-error-state">
+                <div class="error-icon">⚠️</div>
+                <h3>We couldn't load the messages</h3>
+                <p>Please try again in a moment</p>
+                <button type="button" class="btn-retry" onclick="loadConversation(${currentConversationId})">Try Again</button>
+            </div>
+        `;
+    }
 }
 
 // Render messages
 function renderMessages(messages) {
-    console.log('=== renderMessages called ===');
-    console.log('Messages array:', messages);
-    console.log('Messages count:', messages ? messages.length : 0);
-    
     const container = document.getElementById('messages-container');
     if (!container) {
-        console.error('❌ Messages container not found!');
         return;
     }
     
-    console.log('✅ Container found:', container);
-    
     if (!messages || messages.length === 0) {
-        console.log('No messages, showing empty state');
-        container.innerHTML = '<div class="empty-state">No messages yet. Start the conversation!</div>';
+        container.innerHTML = `
+            <div class="messages-empty-state">
+                <div class="empty-icon">💬</div>
+                <h3>No messages yet</h3>
+                <p>Start the conversation by sending a message</p>
+            </div>
+        `;
         lastMessageId = 0;
         return;
     }
     
     const currentUserId = <?php echo $_SESSION['user_id']; ?>;
-    console.log('Current user ID:', currentUserId);
     
-    const messagesHTML = messages.map((msg, index) => {
+    const messagesHTML = messages.map((msg) => {
         const isSent = msg.sender_id == currentUserId;
-        console.log(`Message ${index}:`, msg.message, 'isSent:', isSent);
         return `
-            <div class="message ${isSent ? 'message-sent' : 'message-received'}">
-                <div class="message-bubble">
-                    <p class="message-text">${escapeHtml(msg.message)}</p>
-                    <span class="message-time">${formatMessageTime(msg.created_at)}</span>
+            <div class="message-bubble-modern ${isSent ? 'message-sent-modern' : 'message-received-modern'}">
+                <div class="bubble-content">
+                    <p class="bubble-text">${escapeHtml(msg.message)}</p>
+                    <span class="bubble-time">${formatMessageTime(msg.created_at)}</span>
                 </div>
             </div>
         `;
     }).join('');
     
-    console.log('Generated HTML length:', messagesHTML.length);
     container.innerHTML = messagesHTML;
-    console.log('✅ Messages rendered to container');
-    console.log('Container innerHTML length:', container.innerHTML.length);
     
     // Update last message ID
     if (messages.length > 0) {
         lastMessageId = messages[messages.length - 1].id;
-        console.log('Last message ID:', lastMessageId);
     }
     
     // Scroll to bottom
     setTimeout(() => {
         scrollToBottom();
-        console.log('Scrolled to bottom');
     }, 100);
 }
 
@@ -283,9 +312,16 @@ function updateChatHeader(conversationId) {
             if (data.success) {
                 const conv = data.conversations.find(c => c.id == conversationId);
                 if (conv) {
-                    document.getElementById('chat-other-user-name').textContent = conv.other_user_name;
+                    const userName = conv.other_user_name || 'Unknown User';
+                    const initial = userName.charAt(0).toUpperCase();
+                    
+                    document.getElementById('chat-other-user-name').textContent = userName;
+                    document.getElementById('chat-user-initial').textContent = initial;
                 }
             }
+        })
+        .catch(error => {
+            console.error('Error updating chat header:', error);
         });
 }
 
@@ -318,14 +354,16 @@ document.getElementById('message-form').addEventListener('submit', function(e) {
             // Reload conversations to update last message
             loadConversations();
         } else {
-            alert('Failed to send message: ' + (data.message || 'Unknown error'));
+            // User-friendly error message
+            const errorMsg = data.message || 'Failed to send message. Please try again.';
+            showTemporaryError(errorMsg);
         }
         messageInput.disabled = false;
         messageInput.focus();
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('Failed to send message');
+        showTemporaryError('Failed to send message. Please check your connection and try again.');
         messageInput.disabled = false;
         messageInput.focus();
     });
@@ -334,15 +372,23 @@ document.getElementById('message-form').addEventListener('submit', function(e) {
 // Add message to UI
 function addMessageToUI(message) {
     const container = document.getElementById('messages-container');
+    if (!container) return;
+    
+    // Remove empty state if present
+    const emptyState = container.querySelector('.messages-empty-state');
+    if (emptyState) {
+        emptyState.remove();
+    }
+    
     const currentUserId = <?php echo $_SESSION['user_id']; ?>;
     const isSent = message.sender_id == currentUserId;
     
     const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${isSent ? 'message-sent' : 'message-received'}`;
+    messageDiv.className = `message-bubble-modern ${isSent ? 'message-sent-modern' : 'message-received-modern'}`;
     messageDiv.innerHTML = `
-        <div class="message-bubble">
-            <p class="message-text">${escapeHtml(message.message)}</p>
-            <span class="message-time">${formatMessageTime(message.created_at)}</span>
+        <div class="bubble-content">
+            <p class="bubble-text">${escapeHtml(message.message)}</p>
+            <span class="bubble-time">${formatMessageTime(message.created_at)}</span>
         </div>
     `;
     
@@ -379,7 +425,10 @@ function pollNewMessages() {
                 }
             }
         })
-        .catch(error => console.error('Polling error:', error));
+        .catch(error => {
+            // Silently handle polling errors - don't disrupt user experience
+            console.error('Polling error:', error);
+        });
 }
 
 // Scroll to bottom
@@ -411,6 +460,23 @@ function formatTime(timestamp) {
 function formatMessageTime(timestamp) {
     const date = new Date(timestamp);
     return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+// Show temporary error message
+function showTemporaryError(message) {
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'message-error-toast';
+    errorDiv.textContent = message;
+    document.body.appendChild(errorDiv);
+    
+    setTimeout(() => {
+        errorDiv.classList.add('show');
+    }, 10);
+    
+    setTimeout(() => {
+        errorDiv.classList.remove('show');
+        setTimeout(() => errorDiv.remove(), 300);
+    }, 3000);
 }
 
 // Cleanup on page unload

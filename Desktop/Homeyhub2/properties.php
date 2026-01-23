@@ -148,7 +148,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="properties-grid-refined">
                     <?php foreach ($properties as $property): ?>
                         <article class="property-card-refined">
-                            <a href="/property.php?id=<?php echo $property['id']; ?>" class="property-card-link" style="text-decoration: none; color: inherit;">
+                            <a href="#" onclick="event.preventDefault(); openPropertyPanel(<?php echo $property['id']; ?>);" class="property-card-link" style="text-decoration: none; color: inherit; cursor: pointer;">
                                 <div class="property-image-refined">
                                     <?php if ($property['primary_image']): ?>
                                         <img src="<?php echo htmlspecialchars($property['primary_image']); ?>" alt="<?php echo htmlspecialchars($property['title']); ?>">
@@ -177,8 +177,8 @@ include __DIR__ . '/includes/header.php';
                                 </div>
                             </a>
                             <?php if (isLoggedIn() && isset($property['user_id']) && $property['user_id'] != $_SESSION['user_id']): ?>
-                                <div style="padding: 12px 20px; border-top: 1px solid #f1f5f9;">
-                                    <button type="button" class="btn-message-owner" onclick="event.stopPropagation(); messageOwner(<?php echo $property['user_id']; ?>, <?php echo $property['id']; ?>);" style="width: 100%;">
+                                <div class="property-card-actions">
+                                    <button type="button" class="btn-message-owner" onclick="event.stopPropagation(); event.preventDefault(); messageOwner(<?php echo $property['user_id']; ?>, <?php echo $property['id']; ?>);" style="width: 100%;">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                                         </svg>
@@ -228,7 +228,298 @@ function messageOwner(ownerId, propertyId) {
         alert('Failed to start conversation');
     });
 }
+
+// Property Panel Functions (Same as Home Page)
+let propertyPanelOpen = false;
+let lastFocusableElement = null;
+
+function openPropertyPanel(propertyId) {
+    // Show overlay and panel
+    const overlay = document.getElementById('property-panel-overlay');
+    const panel = document.getElementById('property-details-panel');
+    
+    overlay.style.display = 'block';
+    panel.style.display = 'block';
+    
+    // Disable body scroll
+    document.body.style.overflow = 'hidden';
+    propertyPanelOpen = true;
+    
+    // Load property data
+    fetch('/api/get-property.php?id=' + propertyId)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                populatePropertyPanel(data.property);
+                // Trigger animation
+                setTimeout(() => {
+                    overlay.classList.add('active');
+                    panel.classList.add('active');
+                }, 10);
+                // Trap focus
+                trapFocus(panel);
+            } else {
+                console.error('API Error:', data.message || 'Unknown error');
+                alert('Failed to load property data: ' + (data.message || 'Unknown error'));
+                closePropertyPanel();
+            }
+        })
+        .catch(error => {
+            console.error('Fetch Error:', error);
+            alert('Failed to load property data. Please try again.');
+            closePropertyPanel();
+        });
+}
+
+function closePropertyPanel() {
+    const overlay = document.getElementById('property-panel-overlay');
+    const panel = document.getElementById('property-details-panel');
+    
+    overlay.classList.remove('active');
+    panel.classList.remove('active');
+    
+    // Re-enable body scroll after animation
+    setTimeout(() => {
+        overlay.style.display = 'none';
+        panel.style.display = 'none';
+        document.body.style.overflow = '';
+        propertyPanelOpen = false;
+        releaseFocus();
+    }, 350);
+}
+
+function populatePropertyPanel(property) {
+    // Title and basic info
+    document.getElementById('panel-header-title').textContent = property.title || '';
+    document.getElementById('panel-title-text').textContent = property.title || '';
+    document.getElementById('panel-price').textContent = formatPrice(property.price) || '';
+    document.getElementById('panel-location').textContent = (property.address || '') + ', ' + (property.city || '');
+    document.getElementById('panel-status').textContent = property.status ? property.status.charAt(0).toUpperCase() + property.status.slice(1) : 'Active';
+    document.getElementById('panel-status').className = 'panel-status-badge ' + (property.status || 'active');
+    document.getElementById('panel-listing-type').textContent = property.listing_type ? property.listing_type.toUpperCase() : '';
+    document.getElementById('panel-listing-type').className = 'panel-listing-badge ' + (property.listing_type || '');
+    
+    // Stats
+    document.getElementById('panel-bedrooms').textContent = property.bedrooms || '0';
+    document.getElementById('panel-bathrooms').textContent = property.bathrooms || '0';
+    document.getElementById('panel-area').textContent = (property.area || '0') + ' m²';
+    
+    // Description
+    document.getElementById('panel-description').textContent = property.description || 'No description available.';
+    
+    // Features
+    const featuresList = document.getElementById('panel-features');
+    featuresList.innerHTML = '';
+    if (property.features && property.features.trim()) {
+        const features = property.features.split('\n').filter(f => f.trim());
+        if (features.length > 0) {
+            features.forEach(feature => {
+                const li = document.createElement('li');
+                li.textContent = feature.trim();
+                featuresList.appendChild(li);
+            });
+        } else {
+            featuresList.innerHTML = '<li class="no-features">No features listed</li>';
+        }
+    } else {
+        featuresList.innerHTML = '<li class="no-features">No features listed</li>';
+    }
+    
+    // Images carousel
+    const imagesContainer = document.getElementById('panel-images');
+    imagesContainer.innerHTML = '';
+    
+    if (property.images && property.images.length > 0) {
+        property.images.forEach((image, index) => {
+            const img = document.createElement('img');
+            img.src = image.image_path;
+            img.alt = property.title;
+            img.className = 'panel-image' + (index === 0 ? ' active' : '');
+            img.onclick = () => showPanelImage(index);
+            imagesContainer.appendChild(img);
+        });
+        
+        // Thumbnails
+        const thumbsContainer = document.getElementById('panel-thumbnails');
+        thumbsContainer.innerHTML = '';
+        property.images.forEach((image, index) => {
+            const thumb = document.createElement('img');
+            thumb.src = image.image_path;
+            thumb.alt = 'Thumbnail ' + (index + 1);
+            thumb.className = 'panel-thumb' + (index === 0 ? ' active' : '');
+            thumb.onclick = () => showPanelImage(index);
+            thumbsContainer.appendChild(thumb);
+        });
+        
+        document.getElementById('panel-image-counter').textContent = '1 / ' + property.images.length;
+        window.panelImages = property.images;
+        window.currentPanelImage = 0;
+    } else {
+        imagesContainer.innerHTML = '<div class="panel-no-image">No images available</div>';
+        document.getElementById('panel-thumbnails').innerHTML = '';
+        document.getElementById('panel-image-counter').textContent = '';
+    }
+    
+    // Set action links
+    const propertyId = property.id;
+    document.getElementById('panel-view-btn').href = '/property.php?id=' + propertyId;
+    <?php if (isLoggedIn()): ?>
+    if (property.user_id && property.user_id != <?php echo $_SESSION['user_id']; ?>) {
+        document.getElementById('panel-message-btn').href = '/messages.php?start_conversation=' + property.user_id + '&property_id=' + propertyId;
+        document.getElementById('panel-message-btn').style.display = 'inline-flex';
+    } else {
+        document.getElementById('panel-message-btn').style.display = 'none';
+    }
+    <?php else: ?>
+    document.getElementById('panel-message-btn').style.display = 'none';
+    <?php endif; ?>
+}
+
+function showPanelImage(index) {
+    const images = document.querySelectorAll('#panel-images .panel-image');
+    const thumbs = document.querySelectorAll('#panel-thumbnails .panel-thumb');
+    
+    images.forEach((img, i) => {
+        img.classList.toggle('active', i === index);
+    });
+    
+    thumbs.forEach((thumb, i) => {
+        thumb.classList.toggle('active', i === index);
+    });
+    
+    if (window.panelImages) {
+        document.getElementById('panel-image-counter').textContent = (index + 1) + ' / ' + window.panelImages.length;
+    }
+    window.currentPanelImage = index;
+}
+
+function formatPrice(price) {
+    return new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(price) + ' DT';
+}
+
+function trapFocus(element) {
+    const focusableElements = element.querySelectorAll(
+        'a[href], button, textarea, input[type="text"], input[type="radio"], input[type="checkbox"], select'
+    );
+    const firstFocusable = focusableElements[0];
+    const lastFocusable = focusableElements[focusableElements.length - 1];
+    
+    element.addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+            if (e.shiftKey) {
+                if (document.activeElement === firstFocusable) {
+                    e.preventDefault();
+                    lastFocusable.focus();
+                }
+            } else {
+                if (document.activeElement === lastFocusable) {
+                    e.preventDefault();
+                    firstFocusable.focus();
+                }
+            }
+        }
+        if (e.key === 'Escape') {
+            closePropertyPanel();
+        }
+    });
+    
+    if (firstFocusable) firstFocusable.focus();
+}
+
+function releaseFocus() {
+    // Focus will return naturally
+}
+
+// Close panel on overlay click
+document.addEventListener('DOMContentLoaded', function() {
+    const overlay = document.getElementById('property-panel-overlay');
+    if (overlay) {
+        overlay.addEventListener('click', function() {
+            if (propertyPanelOpen) {
+                closePropertyPanel();
+            }
+        });
+    }
+    
+    // Close on ESC key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && propertyPanelOpen) {
+            closePropertyPanel();
+        }
+    });
+});
 </script>
+
+<!-- Property Details Panel (Same as Home Page) -->
+<div id="property-panel-overlay" class="property-panel-overlay" style="display: none;"></div>
+<div id="property-details-panel" class="property-details-panel" style="display: none;">
+    <div class="property-panel-header">
+        <h2 id="panel-header-title">Property Details</h2>
+        <button type="button" class="property-panel-close" onclick="closePropertyPanel()" aria-label="Close panel">×</button>
+    </div>
+    
+    <div class="property-panel-content">
+        <!-- Images Carousel -->
+        <div class="panel-images-section">
+            <div id="panel-images" class="panel-images-main"></div>
+            <div id="panel-thumbnails" class="panel-thumbnails"></div>
+            <div id="panel-image-counter" class="panel-image-counter"></div>
+        </div>
+        
+        <!-- Property Info -->
+        <div class="panel-info-section">
+            <div class="panel-price-row">
+                <span id="panel-price" class="panel-price">0 DT</span>
+                <span id="panel-listing-type" class="panel-listing-badge"></span>
+                <span id="panel-status" class="panel-status-badge"></span>
+            </div>
+            
+            <h3 id="panel-title-text" class="panel-title-text"></h3>
+            <p id="panel-location" class="panel-location-text"></p>
+            
+            <div class="panel-stats">
+                <div class="panel-stat-item">
+                    <span class="panel-stat-label">Bedrooms</span>
+                    <span id="panel-bedrooms" class="panel-stat-value">0</span>
+                </div>
+                <div class="panel-stat-item">
+                    <span class="panel-stat-label">Bathrooms</span>
+                    <span id="panel-bathrooms" class="panel-stat-value">0</span>
+                </div>
+                <div class="panel-stat-item">
+                    <span class="panel-stat-label">Area</span>
+                    <span id="panel-area" class="panel-stat-value">0 m²</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Description -->
+        <div class="panel-section">
+            <h3 class="panel-section-title">Description</h3>
+            <p id="panel-description" class="panel-description"></p>
+        </div>
+        
+        <!-- Features -->
+        <div class="panel-section">
+            <h3 class="panel-section-title">Features</h3>
+            <ul id="panel-features" class="panel-features-list"></ul>
+        </div>
+        
+        <!-- Actions -->
+        <div class="panel-actions-section">
+            <a href="#" id="panel-message-btn" class="panel-action-btn panel-action-message">Message Owner</a>
+            <a href="#" id="panel-view-btn" class="panel-action-btn panel-action-view" target="_blank">View Full Page</a>
+        </div>
+    </div>
+</div>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>
 

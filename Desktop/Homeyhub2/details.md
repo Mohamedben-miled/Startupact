@@ -43,6 +43,8 @@ The platform features a clean, modern UI with a SaaS-style design, responsive la
   - Clean card-based layout
   - Property images with placeholders
   - Background image with subtle overlay
+  - Slide-in property details panel when clicking property cards (same as home page)
+  - No page navigation - opens panel instead
   
 - **Property Detail Page** (`property.php`)
   - Full property information
@@ -53,9 +55,11 @@ The platform features a clean, modern UI with a SaaS-style design, responsive la
   - Similar properties suggestions
 
 - **Featured Properties** (Homepage)
-  - Displays 3 featured properties
-  - Clean card design
-  - Direct links to property details
+  - Displays 4-6 featured properties
+  - Vertical card design in grid layout
+  - Side-by-side with map preview
+  - Slide-in property details panel (no page navigation)
+  - Hover highlighting on map pins
 
 ### 3. **Property Management**
 - **Add Property** (`add-property.php` - Now Modal)
@@ -81,14 +85,23 @@ The platform features a clean, modern UI with a SaaS-style design, responsive la
   - Property details panel (slides in from right)
   - Clean, structured layout
 
-### 4. **Property Details Panel**
-- Slides in from right side
-- Shows property images carousel
-- Property information
-- Action buttons (Edit, View Public, Delete)
+### 4. **Property Details Panel** (Reusable Component)
+- Slides in from right side (0.35s ease-out animation)
+- Used on: Home page, Properties page, My Properties page
+- Shows property images carousel with thumbnails
+- Full property information (price, location, stats, description, features)
+- Action buttons:
+  - "Message Owner" (if logged in and not owner)
+  - "View Full Page" (opens property detail page)
+  - "Edit Property" (My Properties page only)
+  - "Delete Property" (My Properties page only)
 - Smooth animations
+- Background overlay with dimming
+- Disables background scrolling while open
 - Focus trap for accessibility
 - Keyboard navigation (ESC to close)
+- Click overlay to close
+- API endpoint: `/api/get-property.php` (allows viewing any active property)
 
 ### 5. **Messaging System**
 - **Conversations List**
@@ -111,11 +124,16 @@ The platform features a clean, modern UI with a SaaS-style design, responsive la
   - Redirects to messages page
 
 ### 6. **Homepage**
-- Hero section with background image
-- Search bar with filters
-- Featured properties section
-- Interactive map with property markers
-- Popular locations section
+- Hero section with background image (`herose.png`)
+- Search bar with filters (Location, Property Type, Max Budget)
+- Improved dropdown styling with better visual design
+- Featured Properties section with side-by-side layout:
+  - Left column (65%): Featured property cards in vertical grid layout
+  - Right column (35%): Map preview showing featured properties
+  - 3 cards per row (desktop), 2 (tablet), 1 (mobile)
+- Slide-in property details panel when clicking property cards
+- Dark mode support with theme toggle button
+- Single background image with theme-specific overlays
 - Modern, clean design
 - Semi-transparent navbar
 
@@ -153,9 +171,18 @@ The platform features a clean, modern UI with a SaaS-style design, responsive la
 ### Frontend
 - **HTML5** with semantic markup
 - **CSS3** (Custom styles, no frameworks)
+  - CSS Variables for theme support (light/dark mode)
+  - Responsive grid layouts
+  - Smooth transitions and animations
 - **Vanilla JavaScript** (No frameworks)
+  - Property panel management
+  - Theme toggle functionality
+  - Google Maps integration
 - **Google Maps API** for location services
+  - AdvancedMarkerElement for markers
+  - Muted map styles for preview sections
 - **Google Fonts** (Inter font family)
+- **Dark Mode** support with manual toggle
 
 ### Libraries & APIs
 - Google Maps JavaScript API
@@ -424,8 +451,11 @@ Create a new property.
 - **Response:** `{success: true, property_id: int}`
 
 #### `GET /api/get-property.php?id={id}`
-Get property data for editing.
-- **Auth Required:** Yes
+Get property data for viewing/editing.
+- **Auth Required:** No (but allows viewing own properties even if inactive)
+- **Access Rules:**
+  - Logged in users: Can view own properties (any status) OR any active property
+  - Non-logged in users: Can only view active properties
 - **Response:** `{success: true, property: {...}, images: [...], features: string}`
 
 #### `POST /api/update-property.php`
@@ -505,16 +535,21 @@ Send a new message.
 - **Thin, airy design** - doesn't compete with hero content
 
 ### 2. **Properties Page Navbar**
-- **Solid white background** for stability
+- **Solid white background** (light mode) / **Dark background** (dark mode)
 - **Sticky positioning** for easy navigation
-- **Dark text** for readability
+- **Theme-aware text colors** for readability
 - **Active link highlighting**
+- **Theme toggle button** in navbar
 
 ### 3. **Property Cards**
+- **Home Page:** Vertical cards in grid (3 per row desktop, 2 tablet, 1 mobile)
+- **Properties Page:** Card-based layout with refined styling
 - **Price-first hierarchy** - most important info first
 - **Clean, scannable layout**
 - **Neutral image placeholders**
 - **Subtle shadows and borders**
+- **Click opens slide-in panel** instead of navigating to new page
+- **Hover effects** with lift and shadow
 
 ### 4. **My Properties Page**
 - **Dashboard-style** layout
@@ -522,19 +557,44 @@ Send a new message.
 - **Hidden actions** behind "⋯" menu
 - **Property details panel** slides in from right
 
-### 5. **Messaging Interface**
+### 5. **Home Page Featured Properties**
+- **Two-column layout:** Listings (65%) + Map (35%)
+- **Vertical property cards** in grid layout
+- **Map preview** shows only featured properties
+- **Sticky map column** that stays visible while scrolling
+- **Hover highlighting:** Property card hover highlights corresponding map pin
+- **Non-interactive map** (preview only, click to open full map)
+- **Slide-in panel** for property details
+
+### 6. **Messaging Interface**
 - **Two-column layout** for desktop
 - **Full-width** on mobile
 - **Chat bubbles** with different styles for sent/received
 - **Auto-scroll** to latest message
 
-### 6. **Color Palette**
-- **Primary Blue:** #3b82f6 (buttons, links)
-- **Text Dark:** #1e293b (headings)
-- **Text Medium:** #475569 (body)
-- **Text Light:** #94a3b8 (muted)
-- **Background:** #f8fafc (light gray)
-- **Borders:** #e2e8f0 (subtle gray)
+### 7. **Search & Filters**
+- **Improved dropdown styling** with better visual design
+- **Property Type dropdown:** Organized options with better spacing
+- **Max Budget dropdown:** Clear price ranges with better formatting
+- **Custom arrow icons** and hover effects
+- **Theme-aware styling** for dark mode support
+
+### 6. **Color Palette & Theme System**
+- **Light Mode:**
+  - Primary Blue: #3b82f6 (buttons, links)
+  - Accent Orange: #ff7a18 (primary CTA)
+  - Text Dark: #0f172a (headings)
+  - Text Medium: #334155 (body)
+  - Text Light: #64748b (muted)
+  - Background: #f8fafc (light gray)
+  - Borders: #e2e8f0 (subtle gray)
+- **Dark Mode:**
+  - Background: #0f172a (main), #111827 (secondary), #1f2933 (cards)
+  - Text: #f1f5f9 (primary), #cbd5e1 (secondary), #94a3b8 (muted)
+  - Borders: #334155
+  - Accent: #ff7a18 (same as light mode)
+- **Theme Toggle:** Manual toggle button in navbar, persists in localStorage
+- **CSS Variables:** All colors use CSS variables for easy theme switching
 
 ---
 
@@ -610,6 +670,9 @@ Located in `includes/functions.php`:
 - Property favorites/saved listings
 - Admin dashboard
 - Property analytics
+- Property comparison feature
+- Saved searches
+- Email alerts for new matching properties
 
 ---
 
@@ -768,7 +831,7 @@ This project is private and proprietary.
 ---
 
 **Last Updated:** January 2025
-**Version:** 1.0.0
+**Version:** 1.1.0
 
 ---
 
@@ -783,6 +846,38 @@ This project is private and proprietary.
 - Google Maps integration
 - Image management
 - Advanced search and filters
+
+### Version 1.1.0 (Recent Updates)
+- **Home Page Redesign:**
+  - Featured Properties with side-by-side layout (listings + map)
+  - Vertical property cards in responsive grid
+  - Integrated map preview showing featured properties
+  - Removed "Browse by Category" section
+  
+- **Property Details Panel:**
+  - Reusable slide-in panel component
+  - Implemented on Home, Properties, and My Properties pages
+  - No page navigation - opens panel instead
+  - Improved UX with smooth animations
+  
+- **Properties Page:**
+  - Now uses slide-in panel instead of navigating to detail page
+  - Consistent experience across all pages
+  
+- **Dark Mode:**
+  - Full dark mode support with theme toggle
+  - CSS variables for all colors
+  - Theme persists in localStorage
+  - Hero section with theme-specific overlays
+  
+- **Search Improvements:**
+  - Better visual styling for dropdowns
+  - Improved Property Type and Max Budget selectors
+  - Theme-aware styling
+  
+- **API Updates:**
+  - `get-property.php` now allows viewing any active property
+  - Better access control (logged in users can view own properties even if inactive)
 
 ---
 
