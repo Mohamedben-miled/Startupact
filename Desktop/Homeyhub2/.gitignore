@@ -1,0 +1,55 @@
+# Sensitive configuration files
+config/database.php
+config/config.php
+
+# Database files
+*.sql
+*.mdf
+*.ldf
+
+# Temporary setup scripts
+setup-database.php
+fix-database.php
+fix-database-complete.php
+seed-database.php
+add-more-properties.php
+create-placeholder-images.php
+update-property-images.php
+add-images-to-all-properties.php
+update-properties-with-local-images.php
+verify-property-images.php
+setup-messaging-tables.php
+test-messaging-api.php
+test-messaging-complete.php
+test-messages-simple.html
+
+# Uploads directory (user-uploaded content)
+public/uploads/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node modules (if any)
+node_modules/
+
+# Environment files
+.env
+.env.local
+
+# Cache
+cache/
+tmp/
+
