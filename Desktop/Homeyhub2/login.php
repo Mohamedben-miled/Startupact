@@ -24,7 +24,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($user && password_verify($password, $user['password'])) {
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
-            setFlashMessage('success', 'Welcome back, ' . $user['full_name'] . '!');
             redirect('/index.php');
         } else {
             $errors[] = "Invalid username or password";

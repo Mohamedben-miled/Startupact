@@ -20,6 +20,7 @@ $description = sanitize($_POST['description'] ?? '');
 $propertyType = sanitize($_POST['property_type'] ?? '');
 $listingType = sanitize($_POST['listing_type'] ?? '');
 $price = isset($_POST['price']) ? (float)$_POST['price'] : 0;
+$billingType = sanitize($_POST['billing_type'] ?? '');
 $address = sanitize($_POST['address'] ?? '');
 $city = sanitize($_POST['city'] ?? '');
 $latitude = isset($_POST['latitude']) && $_POST['latitude'] !== '' ? (float)$_POST['latitude'] : null;
@@ -28,6 +29,15 @@ $bedrooms = isset($_POST['bedrooms']) && $_POST['bedrooms'] !== '' ? (int)$_POST
 $bathrooms = isset($_POST['bathrooms']) && $_POST['bathrooms'] !== '' ? (int)$_POST['bathrooms'] : 0;
 $area = isset($_POST['area']) && $_POST['area'] !== '' ? (float)$_POST['area'] : 0;
 $features = isset($_POST['features']) ? $_POST['features'] : '';
+
+// Validate billing_type for rent properties
+if ($listingType === 'rent') {
+    if (empty($billingType) || !in_array($billingType, ['daily', 'monthly'])) {
+        $billingType = 'monthly'; // Default to monthly
+    }
+} else {
+    $billingType = null; // Not applicable for sale properties
+}
 
 // Validation
 if (empty($title)) {
@@ -63,8 +73,8 @@ if (empty($city)) {
 // Insert property
 $db = getDBConnection();
 $stmt = $db->prepare("
-    INSERT INTO properties (user_id, title, description, property_type, listing_type, price, address, city, latitude, longitude, bedrooms, bathrooms, area, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')
+    INSERT INTO properties (user_id, title, description, property_type, listing_type, billing_type, price, address, city, latitude, longitude, bedrooms, bathrooms, area, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')
 ");
 
 if ($stmt->execute([
@@ -73,6 +83,7 @@ if ($stmt->execute([
     $description,
     $propertyType,
     $listingType,
+    $billingType,
     $price,
     $address,
     $city,

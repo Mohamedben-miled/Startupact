@@ -3,40 +3,45 @@
     <!-- Footer -->
     <footer class="site-footer">
         <div class="footer-content">
-            <div class="footer-column">
-                <div class="footer-logo">
-                    <img src="/public/images/logoh.png" alt="<?php echo SITE_NAME; ?>" class="footer-logo-img">
-                    <span class="footer-brand"><?php echo SITE_NAME; ?></span>
+            <div class="footer-logo">
+                <img src="/public/images/logoh.png" alt="<?php echo SITE_NAME; ?>" class="footer-logo-img">
+                <span class="footer-brand"><?php echo SITE_NAME; ?></span>
+            </div>
+            
+            <div class="footer-links-grid">
+                <div class="footer-links-group">
+                    <h4 class="footer-links-heading">Navigation</h4>
+                    <ul class="footer-links">
+                        <li><a href="/index.php">Home</a></li>
+                        <li><a href="/properties.php">Properties</a></li>
+                    </ul>
                 </div>
-                <p class="footer-tagline">Find your next home, smarter.</p>
+                
+                <div class="footer-links-group">
+                    <h4 class="footer-links-heading">Account</h4>
+                    <ul class="footer-links">
+                        <?php if (isLoggedIn()): ?>
+                            <li><a href="/my-properties.php">My Listings</a></li>
+                        <?php else: ?>
+                            <li><a href="/login.php">Login</a></li>
+                            <li><a href="/register.php">Sign Up</a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+                
+                <div class="footer-links-group">
+                    <h4 class="footer-links-heading">Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="/contact.php">Contact</a></li>
+                        <li><a href="/privacy.php">Privacy Policy</a></li>
+                        <li><a href="/terms.php">Terms of Service</a></li>
+                    </ul>
+                </div>
             </div>
             
-            <div class="footer-column">
-                <h4 class="footer-heading">Navigation</h4>
-                <ul class="footer-links">
-                    <li><a href="/index.php">Home</a></li>
-                    <li><a href="/properties.php">Properties</a></li>
-                    <?php if (isLoggedIn()): ?>
-                        <li><a href="/my-properties.php">My Listings</a></li>
-                    <?php else: ?>
-                        <li><a href="/login.php">Login</a></li>
-                        <li><a href="/register.php">Sign Up</a></li>
-                    <?php endif; ?>
-                </ul>
+            <div class="footer-copyright">
+                <p>© 2026 <?php echo SITE_NAME; ?>. All rights reserved.</p>
             </div>
-            
-            <div class="footer-column">
-                <h4 class="footer-heading">Legal</h4>
-                <ul class="footer-links">
-                    <li><a href="/contact.php">Contact</a></li>
-                    <li><a href="/privacy.php">Privacy Policy</a></li>
-                    <li><a href="/terms.php">Terms of Service</a></li>
-                </ul>
-            </div>
-        </div>
-        
-        <div class="footer-bottom">
-            <p class="footer-copyright">© 2026 <?php echo SITE_NAME; ?>. All rights reserved.</p>
         </div>
     </footer>
 

@@ -37,6 +37,7 @@ $description = sanitize($_POST['description'] ?? '');
 $propertyType = sanitize($_POST['property_type'] ?? '');
 $listingType = sanitize($_POST['listing_type'] ?? '');
 $price = isset($_POST['price']) ? (float)$_POST['price'] : 0;
+$billingType = sanitize($_POST['billing_type'] ?? '');
 $address = sanitize($_POST['address'] ?? '');
 $city = sanitize($_POST['city'] ?? '');
 $latitude = isset($_POST['latitude']) && $_POST['latitude'] !== '' ? (float)$_POST['latitude'] : null;
@@ -46,6 +47,27 @@ $bathrooms = isset($_POST['bathrooms']) && $_POST['bathrooms'] !== '' ? (int)$_P
 $area = isset($_POST['area']) && $_POST['area'] !== '' ? (float)$_POST['area'] : 0;
 $status = sanitize($_POST['status'] ?? 'active');
 $features = isset($_POST['features']) ? $_POST['features'] : '';
+
+// Validate billing_type for rent properties
+if ($listingType === 'rent') {
+    if (empty($billingType) || !in_array($billingType, ['daily', 'monthly'])) {
+        $billingType = 'monthly'; // Default to monthly
+    }
+} else {
+    $billingType = null; // Not applicable for sale properties
+}
+
+// Handle rented_since when status changes to rented
+$rentedSince = null;
+if ($status === 'rented' && $listingType === 'rent') {
+    // Check if property was already rented
+    $checkStmt = $db->prepare("SELECT rented_since FROM properties WHERE id = ?");
+    $checkStmt->execute([$propertyId]);
+    $existing = $checkStmt->fetch();
+    if (empty($existing['rented_since'])) {
+        $rentedSince = date('Y-m-d');
+    }
+}
 
 // Validation
 if (empty($title)) {
@@ -64,19 +86,49 @@ if (empty($city)) {
 }
 
 // Update property
-$stmt = $db->prepare("
-    UPDATE properties 
-    SET title = ?, description = ?, property_type = ?, listing_type = ?, price = ?, 
-        address = ?, city = ?, latitude = ?, longitude = ?, bedrooms = ?, bathrooms = ?, 
-        area = ?, status = ?
-    WHERE id = ? AND user_id = ?
-");
+if ($rentedSince) {
+    $stmt = $db->prepare("
+        UPDATE properties 
+        SET title = ?, description = ?, property_type = ?, listing_type = ?, billing_type = ?, price = ?, 
+            address = ?, city = ?, latitude = ?, longitude = ?, bedrooms = ?, bathrooms = ?, 
+            area = ?, status = ?, rented_since = ?
+        WHERE id = ? AND user_id = ?
+    ");
+    $executeParams = [
+        $title, $description, $propertyType, $listingType, $billingType, $price,
+        $address, $city, $latitude, $longitude, $bedrooms, $bathrooms, $area, $status, $rentedSince,
+        $propertyId, $_SESSION['user_id']
+    ];
+} else if ($status !== 'rented') {
+    // Clear rented_since if status is not rented
+    $stmt = $db->prepare("
+        UPDATE properties 
+        SET title = ?, description = ?, property_type = ?, listing_type = ?, billing_type = ?, price = ?, 
+            address = ?, city = ?, latitude = ?, longitude = ?, bedrooms = ?, bathrooms = ?, 
+            area = ?, status = ?, rented_since = NULL
+        WHERE id = ? AND user_id = ?
+    ");
+    $executeParams = [
+        $title, $description, $propertyType, $listingType, $billingType, $price,
+        $address, $city, $latitude, $longitude, $bedrooms, $bathrooms, $area, $status,
+        $propertyId, $_SESSION['user_id']
+    ];
+} else {
+    $stmt = $db->prepare("
+        UPDATE properties 
+        SET title = ?, description = ?, property_type = ?, listing_type = ?, billing_type = ?, price = ?, 
+            address = ?, city = ?, latitude = ?, longitude = ?, bedrooms = ?, bathrooms = ?, 
+            area = ?, status = ?
+        WHERE id = ? AND user_id = ?
+    ");
+    $executeParams = [
+        $title, $description, $propertyType, $listingType, $billingType, $price,
+        $address, $city, $latitude, $longitude, $bedrooms, $bathrooms, $area, $status,
+        $propertyId, $_SESSION['user_id']
+    ];
+}
 
-if ($stmt->execute([
-    $title, $description, $propertyType, $listingType, $price,
-    $address, $city, $latitude, $longitude, $bedrooms, $bathrooms, $area, $status,
-    $propertyId, $_SESSION['user_id']
-])) {
+if ($stmt->execute($executeParams)) {
     // Update features
     $db->prepare("DELETE FROM property_features WHERE property_id = ?")->execute([$propertyId]);
     if (!empty($features)) {

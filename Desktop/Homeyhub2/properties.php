@@ -128,6 +128,7 @@ include __DIR__ . '/includes/header.php';
                         <span class="price-separator">—</span>
                         <input type="number" name="max_price" placeholder="Max" value="<?php echo $maxPrice !== null ? $maxPrice : ''; ?>" class="filter-input">
                     </div>
+
                 </div>
 
                 <div class="filter-actions">
@@ -522,4 +523,5 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>
+
 

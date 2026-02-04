@@ -242,3 +242,84 @@ function paginate($currentPage, $totalPages, $baseUrl) {
     return $html;
 }
 
+/**
+ * Calculate rental revenue for a property
+ * Returns array with: billing_type, rate, time_rented, total_revenue
+ */
+function calculateRentalRevenue($property) {
+    // Only calculate for rented rent properties
+    if ($property['listing_type'] !== 'rent' || $property['status'] !== 'rented' || empty($property['rented_since'])) {
+        return null;
+    }
+    
+    $billingType = $property['billing_type'] ?? 'monthly';
+    $price = (float)$property['price'];
+    $rentedSince = new DateTime($property['rented_since']);
+    $now = new DateTime();
+    
+    $result = [
+        'billing_type' => $billingType,
+        'rate' => $price,
+        'time_rented' => 0,
+        'total_revenue' => 0
+    ];
+    
+    if ($billingType === 'daily') {
+        // Calculate full days
+        $interval = $now->diff($rentedSince);
+        $days = $interval->days;
+        $result['time_rented'] = $days;
+        $result['total_revenue'] = $days * $price;
+    } else {
+        // Calculate full months
+        $years = $now->diff($rentedSince)->y;
+        $months = $now->diff($rentedSince)->m;
+        $totalMonths = ($years * 12) + $months;
+        $result['time_rented'] = $totalMonths;
+        $result['total_revenue'] = $totalMonths * $price;
+    }
+    
+    return $result;
+}
+
+/**
+ * Format rental rate display
+ */
+function formatRentalRate($billingType, $price) {
+    if ($billingType === 'daily') {
+        return formatPrice($price) . ' / day';
+    } else {
+        return formatPrice($price) . ' / month';
+    }
+}
+
+/**
+ * Format time rented display
+ */
+function formatTimeRented($billingType, $time) {
+    if ($billingType === 'daily') {
+        return $time . ' ' . ($time === 1 ? 'day' : 'days');
+    } else {
+        return $time . ' ' . ($time === 1 ? 'month' : 'months');
+    }
+}
+
+/**
+ * Calculate sales revenue for a sold property
+ * Returns sale_price if available, otherwise returns 0
+ */
+function calculateSalesRevenue($property) {
+    // Only calculate for sold sale properties
+    if ($property['listing_type'] !== 'sale' || $property['status'] !== 'sold') {
+        return null;
+    }
+    
+    // Use sale_price if available, otherwise use original price
+    $salePrice = !empty($property['sale_price']) ? (float)$property['sale_price'] : (float)$property['price'];
+    
+    return [
+        'sale_price' => $salePrice,
+        'sold_date' => $property['sold_date'] ?? null
+    ];
+}
+
